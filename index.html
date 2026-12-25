@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>AMAL AI | Command Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#101a2c;border-bottom:1px solid #25334b}
+.brand{font-size:25px;font-weight:800;color:#73aaff}
+.sub{font-size:12px;color:#91a1ba;margin-top:5px}
+main{max-width:850px;margin:auto;padding:18px}
+h2{font-size:19px;margin:22px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#121e32;border:1px solid #263751;border-radius:13px;padding:15px}
+.num{font-size:25px;font-weight:bold;color:#75adff}
+.muted{font-size:12px;color:#9aabc4;margin-top:5px}
+.agents{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.agent{background:#121e32;border:1px solid #2b3c57;border-radius:11px;padding:12px;cursor:pointer}
+.agent.active{border:1px solid #6ca7ff;background:#172d4c}
+.agent input{accent-color:#65a5ff}
+textarea{width:100%;min-height:110px;background:#101a2c;border:1px solid #354967;border-radius:11px;color:white;padding:13px;font-size:15px;resize:vertical}
+button{background:#347ff0;color:white;border:0;border-radius:10px;padding:13px 17px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.primary{width:100%;margin-top:12px}
+.secondary{background:#263751}
+.task{background:#121e32;border:1px solid #263751;border-radius:11px;padding:13px;margin-top:10px}
+.status{color:#75b7ff;font-size:12px}
+pre{white-space:pre-wrap;word-break:break-word;color:#c8d8f3;font-size:13px;line-height:1.6}
+footer{text-align:center;color:#74849d;padding:25px;font-size:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}.agents{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">✦ AMAL AI</div>
+ <div class="sub">ALL-IN-ONE INTELLIGENCE COMMAND CENTER</div>
+</header>
+<main>
+ <h2>Dashboard Overview</h2>
+ <section class="stats">
+  <div class="card"><div class="num">08</div><div class="muted">Specialist Agents</div></div>
+  <div class="card"><div class="num" id="total">0</div><div class="muted">Total Tasks</div></div>
+  <div class="card"><div class="num" id="done">0</div><div class="muted">Completed</div></div>
+  <div class="card"><div class="num">01</div><div class="muted">AI Manager</div></div>
+ </section>
+
+ <h2>Choose Your AI Agents</h2>
+ <div class="agents" id="agents"></div>
+
+ <h2>Command Center</h2>
+ <textarea id="task" placeholder="Apna task yahan likho..."></textarea>
+ <button class="primary" id="run">▶ EXECUTE TASK</button>
+ <p class="muted">Demo mode: yahan workflow simulate hota hai. Real AI API abhi connected nahi hai.</p>
+
+ <h2>Agent Activity</h2>
+ <div id="activity" class="card muted">Abhi koi task nahi hai.</div>
+
+ <h2>Task History</h2>
+ <div id="history"></div>
+ <button class="secondary" id="clear" style="margin-top:14px">Clear History</button>
+</main>
+<footer>AMAL AI • Personal Intelligence Workspace • Version 1.0</footer>
+
+<script>
+const names=[
+ ["🔎","Research Agent"],["📊","Data Analyst"],
+ ["💻","Coding Agent"],["💼","Business Agent"],
+ ["🎬","Content Creator"],["📚","Learning Agent"],
+ ["📈","Finance Research"],["⚙️","Project Manager"]
+];
+let selected=new Set([1,8]);
+let tasks=JSON.parse(localStorage.getItem("amalTasks")||"[]");
+const agentBox=document.getElementById("agents");
+
+names.forEach((a,i)=>{
+ const label=document.createElement("label");
+ label.className="agent"+(selected.has(i+1)?" active":"");
+ label.innerHTML=`<input type="checkbox" ${selected.has(i+1)?"checked":""}> ${a[0]}<br><b>${a[1]}</b>`;
+ label.querySelector("input").onchange=e=>{
+  e.target.checked?selected.add(i+1):selected.delete(i+1);
+  label.classList.toggle("active",e.target.checked);
+ };
+ agentBox.appendChild(label);
+});
+
+function save(){
+ localStorage.setItem("amalTasks",JSON.stringify(tasks));
+ document.getElementById("total").textContent=tasks.length;
+ document.getElementById("done").textContent=tasks.filter(t=>t.done).length;
+ document.getElementById("history").innerHTML="";
+ tasks.slice().reverse().forEach(t=>{
+  const div=document.createElement("div");
+  div.className="task";
+  const title=document.createElement("b");
+  title.textContent=t.task;
+  const status=document.createElement("div");
+  status.className="status";
+  status.textContent=t.done?"✓ Demo completed":"Running";
+  const date=document.createElement("div");
+  date.className="muted";
+  date.textContent=t.date;
+  div.append(title,status,date);
+  document.getElementById("history").appendChild(div);
+ });
+}
+document.getElementById("run").onclick=()=>{
+ const task=document.getElementById("task").value.trim();
+ if(!task)return alert("Pehle apna task likho.");
+ if(!selected.size)return alert("Kam se kam ek agent select karo.");
+ const btn=document.getElementById("run");
+ btn.disabled=true;
+ const activity=document.getElementById("activity");
+ activity.textContent="Project Manager: Task analyze ho raha hai...";
+ let index=0;
+ const chosen=[...selected].map(n=>names[n-1][1]);
+ function next(){
+  if(index<chosen.length){
+   activity.textContent=chosen[index]+" — Demo workflow running...";
+   index++;
+   setTimeout(next,700);
+  }else{
+   tasks.push({task,done:true,date:new Date().toLocaleString(),agents:chosen});
+   save();
+   activity.textContent="Demo workflow complete! Selected agents: "+chosen.join(", ")+". Real AI processing abhi connected nahi hai.";
+   btn.disabled=false;
+   document.getElementById("task").value="";
+  }
+ }
+ next();
+};
+document.getElementById("clear").onclick=()=>{
+ if(confirm("Kya tum poori task history clear karna chahte ho?")){
+  tasks=[];save();
+  document.getElementById("activity").textContent="History cleared.";
+ }
+};
+save();
+</script>
+</body>
+</html>
